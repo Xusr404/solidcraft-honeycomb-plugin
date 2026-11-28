@@ -1,0 +1,16 @@
+{
+  "entry": "generate",
+  "description": "Edge alignment on a tilted attached face includes rotation and adjustment",
+  "design": "fixtures/face-tilted.sc",
+  "params": {
+    "source_selection": [{"type":"face","body":"Body1","index":0,"point":[25,0,8.660254037844386]}],
+    "alignment_mode": "Edge",
+    "alignment_edge": [{"type":"edge","body":"Body1","index":0,"point":[25,0,8.660254037844386]}],
+    "alignment_adjustment_deg": 7,
+    "across_flats_mm": 10,
+    "gap_mm": 1,
+    "orientation": "Pointy top",
+    "rotation_deg": 12
+  },
+  "expect": {"model":{"body_count":1}}
+}

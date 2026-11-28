@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0
+
+- Add **Perforate Plate**, a separate workflow that creates a native SolidCraft Cell Grid cut on selected target bodies and same-sketch profiles.
+- Support hexagonal cells, expression-driven size/web/rotation/depth, through-all cuts, cut direction, the host's whole/snap/free boundary modes, and nested keep-out profiles.
+- Use Cell Grid's whole-cell clearance only with whole-cell boundary handling and surface the host's 250-cell limit without changing inputs.
+- Add SolidCraft selection fields, Model ribbon placement, host-native edit preview, and packaged theme-compatible SVG icons.
+- Add optional honeycomb placement on a selected exact planar face through a native associative sketch attachment; preserve XY as the default workflow.
+
 ## 0.1.0
 
 - Generate a continuous honeycomb grid across one or more selected straight-edged regions in an open sketch.

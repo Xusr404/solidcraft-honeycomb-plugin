@@ -1,0 +1,12 @@
+{
+  "entry": "perforate-plate",
+  "description": "Cell Grid limit is reported without changing the requested layout",
+  "design": "fixtures/perforation-rectangle.sc",
+  "params": {
+    "targets": [{"type":"body","name":"Body1"}],
+    "profiles": [{"type":"profile","sketch":2,"index":0}],
+    "cell_size":"1 mm","web_thickness":"0.001 mm","rotation":"0 deg",
+    "through_all":true,"boundary_mode":"whole"
+  },
+  "expect": {"error":"command_failed"}
+}

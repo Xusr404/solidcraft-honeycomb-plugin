@@ -1,0 +1,11 @@
+{
+  "entry": "perforate-plate",
+  "description": "Rotated cells trimmed to an irregular field",
+  "design": "fixtures/perforation-nonrectangular.sc",
+  "params": {
+    "targets": [{"type":"body","name":"Body1"}],
+    "profiles": [{"type":"profile","sketch":2,"index":0}],
+    "cell_size":"10 mm","web_thickness":"2 mm","rotation":"30 deg",
+    "through_all":true,"boundary_mode":"free"
+  }
+}

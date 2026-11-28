@@ -1,0 +1,12 @@
+{
+  "entry": "generate",
+  "description": "Honeycomb on an attached tilted face sketch",
+  "design": "fixtures/face-tilted.sc",
+  "params": {
+    "source_selection": [{"type":"face","body":"Body1","index":0,"point":[25,0,8.660254037844386]}],
+    "across_flats_mm":10,"gap_mm":1,"orientation":"Flat top","rotation_deg":-17,
+    "trim_cells_at_boundary":true,"anchor_mode":"Center",
+    "offset_x_mm":1,"offset_y_mm":2,"outline_inset_mm":0
+  },
+  "expect": {"model":{"body_count":1}}
+}

@@ -52,6 +52,57 @@ pub enum Orientation {
     PointyTop,
 }
 
+pub fn aligned_rotation(
+    direction: [f64; 2],
+    source_x: [f64; 3],
+    source_y: [f64; 3],
+    destination_x: [f64; 3],
+    destination_y: [f64; 3],
+    orientation: Orientation,
+    existing_rotation: f64,
+    adjustment: f64,
+) -> Option<f64> {
+    let world: [f64; 3] =
+        std::array::from_fn(|i| direction[0] * source_x[i] + direction[1] * source_y[i]);
+    let x = world[0] * destination_x[0] + world[1] * destination_x[1] + world[2] * destination_x[2];
+    let y = world[0] * destination_y[0] + world[1] * destination_y[1] + world[2] * destination_y[2];
+    let magnitude = x.hypot(y);
+    if !magnitude.is_finite() || magnitude <= 1e-8 {
+        return None;
+    }
+    let edge_offset = if orientation == Orientation::FlatTop {
+        30.0
+    } else {
+        0.0
+    };
+    Some(y.atan2(x).to_degrees() - edge_offset + existing_rotation + adjustment)
+}
+
+pub fn is_straight_line_kind(kind: &str) -> bool {
+    kind == "line" || kind == "Line"
+}
+
+pub fn direction_axes(
+    world: Option<([f64; 3], [f64; 3])>,
+    local: ([f64; 3], [f64; 3]),
+    allow_xy_fallback: bool,
+) -> Option<([f64; 3], [f64; 3])> {
+    if let Some(world) = world {
+        return Some(world);
+    }
+    if allow_xy_fallback
+        && (local.0[0] - 1.0).abs() < 1e-8
+        && local.0[1].abs() < 1e-8
+        && local.0[2].abs() < 1e-8
+        && local.1[0].abs() < 1e-8
+        && (local.1[1] - 1.0).abs() < 1e-8
+        && local.1[2].abs() < 1e-8
+    {
+        return Some(local);
+    }
+    None
+}
+
 /// Offsets from a cell center per millimetre of across-flats size.
 pub fn unit_hexagon(orientation: Orientation, rotation_deg: f64) -> [Point; 6] {
     let angle0 = if orientation == Orientation::FlatTop {
@@ -503,6 +554,65 @@ fn point_in_polygon(point: Point, polygon: &[Point]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn edge_alignment_transforms_between_tilted_sketch_frames_and_applies_adjustments() {
+        let angle = 37.0_f64.to_radians();
+        let (s, c) = angle.sin_cos();
+        let source_x = [c, 0.0, s];
+        let source_y = [0.0, 1.0, 0.0];
+        let destination_x = [1.0, 0.0, 0.0];
+        let destination_y = [0.0, c, -s];
+        let result = aligned_rotation(
+            [1.0, 0.0],
+            source_x,
+            source_y,
+            destination_x,
+            destination_y,
+            Orientation::PointyTop,
+            12.0,
+            7.0,
+        )
+        .unwrap();
+        let expected = (-s * s).atan2(c).to_degrees() + 19.0;
+        assert!((result - expected).abs() < 1e-9);
+    }
+
+    #[test]
+    fn edge_alignment_rejects_direction_normal_to_destination_plane() {
+        let result = aligned_rotation(
+            [1.0, 0.0],
+            [0.0, 0.0, 1.0],
+            [0.0, 1.0, 0.0],
+            [1.0, 0.0, 0.0],
+            [0.0, 1.0, 0.0],
+            Orientation::FlatTop,
+            0.0,
+            0.0,
+        );
+        assert!(result.is_none());
+    }
+
+    #[test]
+    fn edge_alignment_rejects_curved_curve_kinds() {
+        assert!(is_straight_line_kind("line"));
+        assert!(is_straight_line_kind("Line"));
+        assert!(!is_straight_line_kind("arc"));
+        assert!(!is_straight_line_kind("circle"));
+    }
+
+    #[test]
+    fn direction_frame_prefers_world_plane_and_only_falls_back_for_xy() {
+        let local = ([1.0, 0.0, 0.0], [0.0, 1.0, 0.0]);
+        let world = ([0.0, 1.0, 0.0], [-1.0, 0.0, 0.0]);
+        assert_eq!(direction_axes(Some(world), local, true), Some(world));
+        assert_eq!(direction_axes(None, local, true), Some(local));
+        assert_eq!(
+            direction_axes(None, ([0.5, 0.0, 0.8660254], [0.0, 1.0, 0.0]), true),
+            None
+        );
+        assert_eq!(direction_axes(None, local, false), None);
+    }
 
     #[test]
     fn complete_cells_follow_offsets_with_or_without_trimming() {

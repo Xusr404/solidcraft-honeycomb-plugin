@@ -1,0 +1,16 @@
+{
+  "entry": "generate",
+  "description": "An explicitly cleared picked-point field is not treated as omitted",
+  "params": {
+    "anchor_mode": "Selected sketch point",
+    "anchor_selection": [],
+    "across_flats_mm": 10,
+    "gap_mm": 0.5,
+    "orientation": "Flat top",
+    "rotation_deg": 0
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "too few items"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "entry": "generate",
+  "description": "Honeycomb on an attached vertical face sketch",
+  "design": "fixtures/perforation-rectangle.sc",
+  "params": {
+    "source_selection": [{"type":"face","body":"Body1","index":1,"point":[0,40,5]}],
+    "across_flats_mm":5,"gap_mm":1,"orientation":"Flat top","rotation_deg":30,
+    "trim_cells_at_boundary":true,"anchor_mode":"Center",
+    "offset_x_mm":2,"offset_y_mm":1,"outline_inset_mm":0
+  },
+  "expect": {"model":{"body_count":1}}
+}

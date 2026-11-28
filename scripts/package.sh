@@ -16,13 +16,15 @@ trap 'rm -rf -- "$WORK"' EXIT
 STAGE="$WORK/$PLUGIN_ID"
 ARCHIVE="$WORK/$PLUGIN_ID.zip"
 
-mkdir -p "$STAGE/docs" "$STAGE/examples"
+mkdir -p "$STAGE/docs" "$STAGE/examples" "$STAGE/icons" "$STAGE/tests"
 "$WASM_TOOLS" component new "$TARGET" -o "$STAGE/plugin.wasm"
 "$WASM_TOOLS" validate "$STAGE/plugin.wasm"
 "$WASM_TOOLS" component targets "$ROOT/wit" --world command-plugin "$STAGE/plugin.wasm"
 cp "$ROOT/plugin.json" "$ROOT/README.md" "$ROOT/LICENSE" "$ROOT/CHANGELOG.md" "$STAGE/"
 cp "$ROOT/docs/LIMITATIONS.md" "$ROOT/docs/honeycomb-screenshot.png" "$STAGE/docs/"
 cp "$ROOT/examples/basic-grid.json" "$STAGE/examples/"
+cp "$ROOT/icons/"*.svg "$STAGE/icons/"
+cp -R "$ROOT/tests/." "$STAGE/tests/"
 
 if command -v zip >/dev/null 2>&1; then
   (cd "$WORK" && zip -q -r "$ARCHIVE" "$PLUGIN_ID")

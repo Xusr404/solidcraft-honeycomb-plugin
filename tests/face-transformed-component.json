@@ -1,0 +1,12 @@
+{
+  "entry": "generate",
+  "description": "Honeycomb attached to a tilted face in a moved component instance",
+  "design": "fixtures/face-transformed-component.sc",
+  "params": {
+    "source_selection": [{"type":"face","body":"Plate","index":0,"point":[25,0,8.660254037844386],"path":[3]}],
+    "across_flats_mm":10,"gap_mm":1,"orientation":"Pointy top","rotation_deg":19,
+    "trim_cells_at_boundary":true,"anchor_mode":"Center",
+    "offset_x_mm":2,"offset_y_mm":1,"outline_inset_mm":0
+  },
+  "expect": {"model":{"body_count":1}}
+}

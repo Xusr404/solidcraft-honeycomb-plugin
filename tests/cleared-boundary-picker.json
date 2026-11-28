@@ -1,0 +1,15 @@
+{
+  "entry": "generate",
+  "description": "An explicitly cleared boundary picker does not reuse viewport selection",
+  "params": {
+    "source_selection": [],
+    "across_flats_mm": 10,
+    "gap_mm": 0.5,
+    "orientation": "Flat top",
+    "rotation_deg": 0
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "Select boundary geometry"
+  }
+}

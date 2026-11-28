@@ -1,0 +1,15 @@
+{
+  "entry": "generate",
+  "description": "Omitting the picked-point field preserves the legacy selection fallback",
+  "params": {
+    "anchor_mode": "Selected sketch point",
+    "across_flats_mm": 10,
+    "gap_mm": 0.5,
+    "orientation": "Flat top",
+    "rotation_deg": 0
+  },
+  "expect": {
+    "error": "command_failed",
+    "message": "no sketch is being edited"
+  }
+}

@@ -1,11 +1,10 @@
 {
   "id": "solidcraft-honeycomb",
   "name": "Honeycomb & Hexagon Generator",
-  "version": "0.1.0",
-  "description": "Fill up to 250 cells across selected sketch regions. End the active tool with Esc and Shift-click regions before opening Honeycomb.",
-  "capabilities": [
-    "commands@0.1"
-  ],
+  "version": "0.2.0",
+  "min_host_version": "0.51.2",
+  "description": "Generate native honeycomb sketches or perforate selected plates with a native Cell Grid feature.",
+  "capabilities": ["commands@0.1"],
   "runtime": {
     "module": "plugin.wasm",
     "entries": [
@@ -14,70 +13,101 @@
         "effect": "edit",
         "input_schema": {
           "type": "object",
-          "x-solidcraft-preview": "sketch-lines",
+          "x-solidcraft-icon": "icons/honeycomb.svg",
+          "x-solidcraft-field-order": "declared",
+          "x-solidcraft-sections": "collapsible",
           "additionalProperties": false,
           "properties": {
-            "orientation": {
-              "type": "string",
-              "title": "Orientation",
-              "description": "Flat top has horizontal upper and lower edges. Pointy top has a vertex at the top.",
-              "enum": [
-                "Flat top",
-                "Pointy top"
-              ],
-              "default": "Flat top"
-            },
-            "across_flats_mm": {
-              "type": "number",
-              "title": "Hexagon size",
-              "description": "Distance between parallel sides of each hexagon.",
-              "unit": "mm",
-              "minimum": 0.2,
-              "maximum": 500,
-              "default": 10
-            },
-            "gap_mm": {
-              "type": "number",
-              "title": "Cell gap",
-              "description": "Edge-to-edge separation. Use 0.05 mm to four times the hexagon size.",
-              "unit": "mm",
-              "minimum": 0.05,
-              "maximum": 2000,
-              "default": 0.5
-            },
-            "rotation_deg": {
-              "type": "number",
-              "title": "Pattern rotation",
-              "description": "Rotates the hexagon grid inside the selected boundary.",
-              "unit": "deg",
-              "minimum": -180,
-              "maximum": 180,
-              "default": 0
-            },
-            "trim_cells_at_boundary": {
-              "type": "boolean",
-              "title": "Trim cells at boundary",
-              "description": "On keeps trimmed boundary cells. Off keeps only complete hexagons. Both use the same grid anchor and X/Y offsets. Trimmed edges are fixed at the current size and gap.",
-              "default": true
+            "source_selection": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "title": "Boundary geometry",
+              "description": "Select sketch profiles or closed sketch lines, or select one exact planar face by itself. The existing source_selection input remains accepted for legacy scripts and saved calls. This sketch generator has its own path budget, separate from the host Cell Grid feature limit.",
+              "x-solidcraft-section": "Placement",
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": ["profile", "sketch_curve", "face"]
+              }
             },
             "anchor_mode": {
               "type": "string",
               "title": "Pattern anchor",
-              "description": "Center and Selected sketch point position a hexagon by its center. Corner anchors align a hexagon to both sides of the fill bounds when the shape allows it. A positive inset uses the inset bounds.",
-              "enum": [
-                "Center",
-                "Selected sketch point",
-                "Bottom left",
-                "Bottom right",
-                "Top left",
-                "Top right"
+              "description": "Choose center or corner anchoring. Picked-point mode uses the selected sketch point as the center of one cell. It is limited to the verified XY sketch workflow.",
+              "oneOf": [
+                {"const": "Center","title": "Center of fill bounds"},
+                {"const": "Selected sketch point","title": "Use selected sketch point"},
+                {"const": "Bottom left","title": "Bottom left corner"},
+                {"const": "Bottom right","title": "Bottom right corner"},
+                {"const": "Top left","title": "Top left corner"},
+                {"const": "Top right","title": "Top right corner"}
               ],
               "default": "Center"
+            },
+            "anchor_selection": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "title": "Picked sketch point",
+              "description": "The picked point is the center of one cell. Available only for Picked-point anchoring; choose one point from the active sketch.",
+              "minItems": 1,
+              "maxItems": 1,
+              "x-solidcraft-visible-when": {
+                "field": "anchor_mode",
+                "eq": "Selected sketch point"
+              },
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": ["sketch_point"]
+              }
+            },
+            "alignment_mode": {
+              "type": "string",
+              "title": "Edge alignment",
+              "description": "Optionally align a hexagon edge to a straight sketch line or model edge in the local sketch plane.",
+              "oneOf": [
+                {"const": "None","title": "No edge alignment"},
+                {"const": "Edge","title": "Align to edge"}
+              ],
+              "default": "None"
+            },
+            "alignment_edge": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "title": "Alignment edge",
+              "description": "Select one straight sketch line or model edge. Edges with no direction in the local plane are rejected.",
+              "minItems": 1,
+              "maxItems": 1,
+              "x-solidcraft-visible-when": {
+                "field": "alignment_mode",
+                "eq": "Edge"
+              },
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": ["edge", "sketch_curve"]
+              }
+            },
+            "alignment_adjustment_deg": {
+              "type": "number",
+              "title": "Alignment adjustment",
+              "description": "Additional rotation relative to the selected edge. Added to the existing Pattern rotation.",
+              "unit": "deg",
+              "minimum": -180,
+              "maximum": 180,
+              "default": 0,
+              "x-solidcraft-visible-when": {
+                "field": "alignment_mode",
+                "eq": "Edge"
+              }
             },
             "offset_x_mm": {
               "type": "number",
               "title": "Grid offset X",
-              "description": "Moves the grid to the right of its anchor in sketch coordinates. Use 0 mm for no X offset.",
+              "description": "Moves the grid right from its anchor in sketch coordinates. Use 0 mm to keep the anchor unchanged. Default: 0 mm.",
               "unit": "mm",
               "minimum": 0,
               "maximum": 2500,
@@ -87,45 +117,242 @@
             "offset_y_mm": {
               "type": "number",
               "title": "Grid offset Y",
-              "description": "Moves the grid up from its anchor in sketch coordinates. Use 0 mm for no Y offset.",
+              "description": "Moves the grid up from its anchor in sketch coordinates. Use 0 mm to keep the anchor unchanged. Default: 0 mm.",
               "unit": "mm",
               "minimum": 0,
               "maximum": 2500,
               "multipleOf": 0.01,
               "default": 0
             },
+            "orientation": {
+              "type": "string",
+              "title": "Orientation",
+              "description": "Choose which way each regular hexagon faces. The selected value remains the existing machine value.",
+              "x-solidcraft-section": "Cell layout",
+              "oneOf": [
+                {
+                  "const": "Flat top",
+                  "title": "Flat top (horizontal upper and lower edges)",
+                  "x-solidcraft-icon": "icons/flat-top.svg"
+                },
+                {
+                  "const": "Pointy top",
+                  "title": "Pointy top (one vertex at the top)",
+                  "x-solidcraft-icon": "icons/pointy-top.svg"
+                }
+              ],
+              "default": "Flat top"
+            },
+            "across_flats_mm": {
+              "type": "number",
+              "title": "Hexagon size",
+              "description": "Distance between opposite flat sides. Sets the editable size parameter. Default: 10 mm.",
+              "unit": "mm",
+              "minimum": 0.2,
+              "maximum": 500,
+              "default": 10
+            },
+            "gap_mm": {
+              "type": "number",
+              "title": "Cell gap",
+              "description": "Edge-to-edge space between cells. Use at least 0.05 mm and no more than four times the selected hexagon size. Default: 0.5 mm.",
+              "unit": "mm",
+              "minimum": 0.05,
+              "maximum": 2000,
+              "default": 0.5
+            },
+            "rotation_deg": {
+              "type": "number",
+              "title": "Pattern rotation",
+              "description": "Counterclockwise rotation of the hexagons and their grid in the sketch plane. Default: 0°.",
+              "unit": "deg",
+              "minimum": -180,
+              "maximum": 180,
+              "default": 0
+            },
+            "trim_cells_at_boundary": {
+              "type": "boolean",
+              "title": "Trim cells at boundary",
+              "x-solidcraft-section": "Boundary",
+              "description": "On keeps cells clipped by the selected outline. Off keeps complete hexagons only. Both use the same anchor and offsets. Clipped edges stay fixed if size or gap is changed later. Default: on.",
+              "default": true
+            },
             "outline_inset_mm": {
               "type": "number",
               "title": "Inset width",
-              "description": "Use 0 mm for the original outline. Enter at least 0.01 mm to draw a closed inset outline and fill inside it.",
+              "description": "Use 0 mm to fill to the selected outline. Use at least 0.01 mm to draw an inset outline and leave a border. Default: 0 mm.",
               "unit": "mm",
               "minimum": 0,
               "maximum": 1000000,
               "default": 0
+            },
+            "output_mode": {
+              "type": "string",
+              "title": "Honeycomb output",
+              "description": "Generate editable sketch lines in the active sketch, as in the existing workflow.",
+              "x-solidcraft-section": "Output",
+              "enum": ["Editable sketch lines"],
+              "default": "Editable sketch lines"
             }
           },
-          "required": [
-            "across_flats_mm",
-            "gap_mm",
-            "orientation",
-            "rotation_deg"
-          ]
+          "required": ["across_flats_mm", "gap_mm", "orientation", "rotation_deg"]
         },
         "slots": [
-          {
-            "kind": "menu",
-            "name": "Honeycomb"
-          }
+          {"kind": "menu","name": "Honeycomb"},
+          {"kind": "ribbon","name": "Model"}
+        ]
+      },
+      {
+        "name": "perforate-plate",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-field-order": "declared",
+          "x-solidcraft-sections": "collapsible",
+          "additionalProperties": false,
+          "x-solidcraft-icon": "icons/perforate-plate.svg",
+          "properties": {
+            "profiles": {
+              "type": "array",
+              "title": "Perforation field profiles",
+              "description": "Select closed profiles from one sketch. Nested loops inside a selected field profile act as keep-out regions.",
+              "x-solidcraft-section": "Placement",
+              "minItems": 1,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": ["profile"]
+              }
+            },
+            "cell_size": {
+              "type": "string",
+              "title": "Hexagon size",
+              "description": "Inscribed diameter (flat-to-flat) for each regular hexagon. Enter a length or SolidCraft expression, for example 10 mm or plate_width / 12. Minimum 0.001 mm. If Cell Grid rejects the count, its reported limit and cell count are shown without rewriting your inputs.",
+              "x-solidcraft-section": "Cell layout",
+              "default": "10 mm"
+            },
+            "web_thickness": {
+              "type": "string",
+              "title": "Web thickness",
+              "description": "Material left between neighboring cells. Enter a length or SolidCraft expression. Minimum 0.001 mm.",
+              "default": "1 mm"
+            },
+            "rotation": {
+              "type": "string",
+              "title": "Cell rotation",
+              "description": "Rotate the hexagonal grid about the sketch origin. Enter an angle or SolidCraft expression, for example 15 deg.",
+              "default": "0 deg"
+            },
+            "orientation": {
+              "type": "string",
+              "title": "Orientation",
+              "description": "Choose flat-top or pointy-top hexagons. Pattern rotation remains an additional rotation.",
+              "oneOf": [
+                {
+                  "const": "Flat top",
+                  "title": "Flat top (horizontal upper and lower edges)",
+                  "x-solidcraft-icon": "icons/flat-top.svg"
+                },
+                {
+                  "const": "Pointy top",
+                  "title": "Pointy top (one vertex at the top)",
+                  "x-solidcraft-icon": "icons/pointy-top.svg"
+                }
+              ],
+              "default": "Flat top"
+            },
+            "boundary_mode": {
+              "type": "string",
+              "title": "Field boundary handling",
+              "description": "Choose how cells crossing the selected field edge are cut.",
+              "x-solidcraft-section": "Boundary",
+              "oneOf": [
+                {
+                  "const": "whole",
+                  "title": "Whole cells inside field",
+                  "description": "Cut only cells fully inside the field."
+                },
+                {
+                  "const": "snap",
+                  "title": "Keep grid-aligned edge cells",
+                  "description": "Snap straight field edges to grid lines so edge cells follow the lattice."
+                },
+                {
+                  "const": "free",
+                  "title": "Trim cells to outline",
+                  "description": "Trim edge cells to the sketch outline as drawn."
+                }
+              ],
+              "default": "snap"
+            },
+            "keepout_boundary_mode": {
+              "type": "string",
+              "title": "Keep-out boundary handling",
+              "description": "Applies to nested loops inside a selected field profile. Same as field uses the selected field boundary rule.",
+              "oneOf": [
+                {"const": "same","title": "Same as field"},
+                {"const": "whole","title": "Whole cells at keep-out"},
+                {"const": "snap","title": "Snap to grid at keep-out"},
+                {"const": "free","title": "Trim to keep-out outline"}
+              ],
+              "default": "same"
+            },
+            "whole_cell_clearance": {
+              "type": "string",
+              "title": "Whole-cell clearance",
+              "description": "Minimum distance between cut cells and every field or keep-out edge. Used only with Whole cells inside field; set to 0 mm for other boundary modes. This is not a general plate border setting. Enter a length or expression.",
+              "default": "0 mm",
+              "x-solidcraft-visible-when": {
+                "field": "boundary_mode",
+                "eq": "whole"
+              }
+            },
+            "targets": {
+              "type": "array",
+              "title": "Target bodies",
+              "description": "Select one or more bodies to cut. Unselected bodies are left alone.",
+              "x-solidcraft-section": "Output",
+              "minItems": 1,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": ["body"]
+              }
+            },
+            "through_all": {
+              "type": "boolean",
+              "title": "Through all",
+              "description": "Cut through every target body in the way. When off, use the cut depth below.",
+              "default": false
+            },
+            "cut_depth": {
+              "type": "string",
+              "title": "Cut depth",
+              "description": "Finite cut distance along the selected direction. Used only when Through all is off. Enter a length or SolidCraft expression.",
+              "default": "5 mm",
+              "x-solidcraft-visible-when": {
+                "field": "through_all",
+                "eq": false
+              }
+            },
+            "cut_direction": {
+              "type": "string",
+              "title": "Cut direction",
+              "description": "Choose the cut direction relative to the sketch plane normal.",
+              "oneOf": [
+                {"const": "positive","title": "Along sketch normal"},
+                {"const": "negative","title": "Opposite sketch normal"},
+                {"const": "symmetric","title": "Both sides of sketch plane"}
+              ],
+              "default": "positive"
+            }
+          },
+          "required": ["targets", "profiles"]
+        },
+        "slots": [
+          {"kind": "ribbon","name": "Model"}
         ]
       }
     ],
-    "commands": [
-      "selection.get",
-      "sketch.inspect",
-      "parameters.list",
-      "parameters.add",
-      "sketch.line"
-    ],
+    "commands": ["selection.get", "sketch.inspect", "sketch.create", "model.faces", "model.edges", "parameters.list", "parameters.add", "sketch.line", "solid.cell_grid"],
     "limits": {
       "fuel": 200000000,
       "memory_mib": 64,

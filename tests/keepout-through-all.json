@@ -1,0 +1,12 @@
+{
+  "entry": "perforate-plate",
+  "description": "Nested profile is retained as a keep-out",
+  "design": "fixtures/perforation-keepout.sc",
+  "params": {
+    "targets": [{"type":"body","name":"Body1"}],
+    "profiles": [{"type":"profile","sketch":2,"index":0}],
+    "cell_size":"10 mm","web_thickness":"2 mm","rotation":"0 deg",
+    "through_all":true,"boundary_mode":"whole"
+  },
+  "expect": {"model": {"body_count":1}}
+}

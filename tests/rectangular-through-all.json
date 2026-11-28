@@ -1,0 +1,11 @@
+{
+  "entry": "perforate-plate",
+  "description": "Rectangular field through-all cut",
+  "design": "fixtures/perforation-rectangle.sc",
+  "params": {
+    "targets": [{"type":"body","name":"Body1"}],
+    "profiles": [{"type":"profile","sketch":2,"index":0}],
+    "cell_size":"10 mm","web_thickness":"2 mm","rotation":"0 deg",
+    "through_all":true,"boundary_mode":"whole","whole_cell_clearance":"0 mm"
+  }
+}

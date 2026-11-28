@@ -1,0 +1,12 @@
+{
+  "entry": "perforate-plate",
+  "description": "Cell size, web and finite depth remain parameter driven",
+  "design": "fixtures/perforation-parametric.sc",
+  "params": {
+    "targets": [{"type":"body","name":"Body1"}],
+    "profiles": [{"type":"profile","sketch":2,"index":0}],
+    "cell_size":"cell_diameter","web_thickness":"web_gap","rotation":"0 deg",
+    "through_all":false,"cut_depth":"plate_depth","boundary_mode":"whole"
+  },
+  "expect": {"model":{"body_count":1}}
+}

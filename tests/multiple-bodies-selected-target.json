@@ -1,0 +1,11 @@
+{
+  "entry": "perforate-plate",
+  "description": "Only the selected body is cut",
+  "design": "fixtures/perforation-multiple-bodies.sc",
+  "params": {
+    "targets": [{"type":"body","name":"Body1"}],
+    "profiles": [{"type":"profile","sketch":3,"index":0}],
+    "cell_size":"10 mm","web_thickness":"2 mm","rotation":"0 deg",
+    "through_all":true,"boundary_mode":"whole"
+  }
+}

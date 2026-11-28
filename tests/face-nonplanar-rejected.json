@@ -1,0 +1,12 @@
+{
+  "entry": "generate",
+  "description": "Nonplanar cylindrical face is rejected",
+  "design": "fixtures/perforation-cylinder.sc",
+  "params": {
+    "source_selection": [{"type":"face","body":"Cylinder","index":0,"point":[39.089754266044075,-8.484757593490178,8.342604081171745]}],
+    "across_flats_mm":10,"gap_mm":1,"orientation":"Flat top","rotation_deg":0,
+    "trim_cells_at_boundary":true,"anchor_mode":"Center",
+    "offset_x_mm":0,"offset_y_mm":0,"outline_inset_mm":0
+  },
+  "expect": {"error":"invalid_input"}
+}

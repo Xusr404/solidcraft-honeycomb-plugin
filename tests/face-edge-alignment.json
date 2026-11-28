@@ -1,0 +1,15 @@
+{
+  "entry": "generate",
+  "description": "Face-local edge alignment applies a valid straight model edge",
+  "design": "fixtures/perforation-rectangle.sc",
+  "params": {
+    "source_selection": [{"type":"face","body":"Body1","index":0,"point":[0,0,10]}],
+    "alignment_mode": "Edge",
+    "alignment_edge": [{"type":"edge","body":"Body1","index":0,"point":[0,0,10]}],
+    "across_flats_mm": 10,
+    "gap_mm": 1,
+    "orientation": "Flat top",
+    "rotation_deg": 0
+  },
+  "expect": {"model":{"body_count":1}}
+}

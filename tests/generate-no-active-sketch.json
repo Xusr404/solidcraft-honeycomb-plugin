@@ -1,0 +1,6 @@
+{
+  "entry": "generate",
+  "description": "Existing sketch workflow reports a missing active sketch",
+  "params": {"orientation":"Flat top","across_flats_mm":10,"gap_mm":0.5,"rotation_deg":0},
+  "expect": {"error":"command_failed","message":"no sketch is being edited"}
+}
