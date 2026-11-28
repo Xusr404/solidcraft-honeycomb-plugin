@@ -11,6 +11,9 @@
 /.vscode/
 /.cargo/config
 /.cargo/config.toml
+/.cargo/credentials
+/.cargo/credentials.toml
+/.codegraph/
 .env
 .env.*
 *.code-workspace
