@@ -38,6 +38,8 @@ Both dialogs group controls and provide orientation choices. Honeycomb has **Pla
 
 SolidCraft previews edit entries through its existing dialog: **Preview** is on by default, and the host reruns the same entry in a scratch design as inputs change. Turning Preview off waits for **Run**. Cancel discards the scratch edit; Run adopts a successful edit as one undo step. This plugin uses no file or storage commands, so it adds no saved plugin data. The Perforate Plate entry uses this same host preview for `solid.cell_grid`; there is no separate preview engine.
 
+**Honeycomb** shows the outlines as thin bands in SolidCraft's preview colour. Open the dialog, choose **Boundary geometry**, and leave **Preview** checked. Changing the inputs redraws the pattern. **Run** adds editable sketch lines, and **Cancel** discards the preview bands.
+
 ## Perforate a plate
 
 1. Make a solid plate and a sketch containing the closed profile for the perforation field. A nested closed loop inside a selected field profile is a keep-out.
@@ -68,7 +70,7 @@ Use up to 250 cells per run. Cell gap must be at least 0.05 mm and no more than 
 
 Open **Solid → Modify → Change Parameters** and edit the size and gap for the pattern you want to change, for example `honeycomb_2_size` and `honeycomb_2_gap`.
 
-Complete cells resize and shift according to their original grid positions. The cell count, clipped edges, and inset outline stay fixed. To recalculate how the pattern fits the boundary, remove the previous pattern and generate it again.
+Complete cells resize and shift according to their original grid positions. Trimmed endpoints are constrained to the sketch boundary or to the inset outline when one is generated. Changes to cell size and gap do not recalculate the clipped edges or the cell count. To recalculate how the pattern fits the boundary, remove the previous pattern and generate it again.
 
 ## Build from source
 

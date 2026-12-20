@@ -1,0 +1,18 @@
+{
+  "entry": "generate",
+  "description": "Trimmed honeycomb endpoints are constrained to the inset outline",
+  "design": "fixtures/perforation-rectangle.sc",
+  "params": {
+    "source_selection": [{"type":"face","body":"Body1","index":0,"point":[0,0,10]}],
+    "across_flats_mm": 18,
+    "gap_mm": 1,
+    "orientation": "Flat top",
+    "rotation_deg": 23,
+    "trim_cells_at_boundary": true,
+    "outline_inset_mm": 3
+  },
+  "expect": {
+    "reply": {"result":{"inset_outlines":1,"boundary_constraints":48}},
+    "model": {"body_count":1}
+  }
+}

@@ -8,5 +8,8 @@
     "trim_cells_at_boundary":true,"anchor_mode":"Center",
     "offset_x_mm":2,"offset_y_mm":3,"outline_inset_mm":0
   },
-  "expect": {"model":{"body_count":1}}
+  "expect": {
+    "reply": {"result":{"boundary_constraints":78}},
+    "model": {"body_count":1}
+  }
 }

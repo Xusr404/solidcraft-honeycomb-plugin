@@ -14,8 +14,9 @@ use wit_bindgen::generate;
 generate!({ path: "wit", world: "command-plugin" });
 
 const HOST_CALL_LIMIT: usize = 256;
-// Selection, sketch inspection, parameter listing, and two parameter inserts.
-const SETUP_CALLS: usize = 5;
+// Preview detection, one selection read, one sketch inspection, and three parameter calls.
+const SETUP_CALLS: usize = 6;
+const MAX_THIN_EXTRUDE_CURVES: usize = 1000;
 // Covers the largest supported cell pitch (500 mm size plus 2000 mm gap).
 const MAX_GRID_OFFSET_MM: f64 = 2_500.0;
 
@@ -352,7 +353,13 @@ impl exports::craft::plugin::entry::Guest for HoneycombPlugin {
         }
         let drawing_calls =
             outlines.len() + pattern.complete_cells.len() + pattern.clipped_paths.len();
-        let max_drawing_calls = HOST_CALL_LIMIT - SETUP_CALLS;
+        // Face placement adds model.faces, sketch.create, and a frame inspection.
+        // Edge alignment can inspect the selected sketch or model edge.
+        let face_calls = if face_placement.is_some() { 3 } else { 0 };
+        let alignment_calls = usize::from(args.alignment_mode == AlignmentMode::Edge);
+        let tie_calls = usize::from(!pattern.clipped_paths.is_empty());
+        let max_drawing_calls =
+            HOST_CALL_LIMIT - SETUP_CALLS - face_calls - alignment_calls - tie_calls;
         if drawing_calls > max_drawing_calls {
             return Err(selection_error(&format!(
                 "This pattern needs {drawing_calls} sketch paths, but this plugin's sketch-generation call budget is {max_drawing_calls} paths per run. This is separate from SolidCraft's Cell Grid limit. Increase the hexagon size or divide the area into smaller runs. Turning off Trim cells at boundary can also reduce the path count."
@@ -364,6 +371,18 @@ impl exports::craft::plugin::entry::Guest for HoneycombPlugin {
             .iter()
             .map(|path| path.len() - 1)
             .sum::<usize>();
+
+        if run("plugin.preview", json!({}))?["preview"] == true {
+            let inset_curves = outlines.iter().map(Vec::len).sum::<usize>();
+            let cell_curves = 6 * pattern.complete_cells.len() + clipped_edge_count;
+            let extrusion_calls = inset_curves.div_ceil(MAX_THIN_EXTRUDE_CURVES)
+                + cell_curves.div_ceil(MAX_THIN_EXTRUDE_CURVES);
+            // Preview replaces the three parameter calls and loose-end tying with extrusions.
+            if extrusion_calls > spare_calls + 3 + tie_calls {
+                return Err(selection_error("Too many sketch curves to preview. Increase the hexagon size or preview a smaller region."));
+            }
+            return draw_pattern_preview(&boundary, &outlines, &pattern, anchor, &args);
+        }
 
         // Commands run in one scratch transaction. XY mode keeps the user's
         // sketch open; face mode creates a native sketch attached to the face.
@@ -428,17 +447,36 @@ impl exports::craft::plugin::entry::Guest for HoneycombPlugin {
                 }),
             )?;
         }
+        let mut clipped_endpoints = Vec::with_capacity(pattern.clipped_paths.len() * 2);
         for path in &pattern.clipped_paths {
             check_cancelled()?;
             let points: Vec<_> = path.iter().copied().map(fixed_point).collect();
-            run(
+            let line = run(
                 "sketch.line",
                 json!({
                     "points":points,
                     "closed":false, "infer":false, "connect":false
                 }),
             )?;
+            let endpoints = line["created"]["points"]
+                .as_array()
+                .filter(|points| points.len() == path.len())
+                .ok_or_else(|| {
+                    PluginError::Trap("sketch.line did not return the trimmed path's points".into())
+                })?;
+            clipped_endpoints.push(endpoints[0].clone());
+            clipped_endpoints.push(endpoints[endpoints.len() - 1].clone());
         }
+        let boundary_constraints = if clipped_endpoints.is_empty() {
+            0
+        } else {
+            // Pass only new path endpoints so existing loose ends are left alone.
+            let tied = run("sketch.loose_ends.tie", json!({"points":clipped_endpoints}))?;
+            tied["constraints"]
+                .as_array()
+                .ok_or_else(|| PluginError::Trap("Tie Loose Ends did not return constraints".into()))?
+                .len()
+        };
         check_cancelled()?;
 
         let editable = json!({"across_flats_mm":names.size, "gap_mm":names.gap});
@@ -455,6 +493,7 @@ impl exports::craft::plugin::entry::Guest for HoneycombPlugin {
             "status":"created",
             "cells":pattern.complete_cells.len(),
             "clipped_edges":clipped_edge_count,
+            "boundary_constraints":boundary_constraints,
             "sketch":boundary.sketch_name,
             "sketch_id":boundary.sketch_id,
             "boundary_curves":boundary.polygons.iter().map(Vec::len).sum::<usize>(),
@@ -466,6 +505,93 @@ impl exports::craft::plugin::entry::Guest for HoneycombPlugin {
             "note":if clipped_edge_count == 0 { "The selected boundary remains in the open sketch. Edit size and gap in Solid > Modify > Change Parameters." } else { "Cut-off boundary edges are positioned for the size and gap used during generation; rerun the generator after changing those parameters." }
         }).to_string())
     }
+}
+
+fn draw_pattern_preview(
+    boundary: &Boundary,
+    outlines: &[Vec<Point>],
+    pattern: &geometry::BoundaryPattern,
+    anchor: Point,
+    args: &Parameters,
+) -> Result<String, PluginError> {
+    let sketch = boundary
+        .sketch_id
+        .ok_or_else(|| PluginError::Trap("The preview sketch has no ID".into()))?;
+    let thickness = (args.gap_mm * 0.45).min(args.across_flats_mm * 0.06).min(0.35);
+    let size = args.across_flats_mm;
+    let pitch = size + args.gap_mm;
+    let (min_x, min_y, max_x, max_y) = boundary.polygons.iter().flatten().fold(
+        (f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY),
+        |(min_x, min_y, max_x, max_y), point| {
+            (min_x.min(point.x), min_y.min(point.y), max_x.max(point.x), max_y.max(point.y))
+        },
+    );
+    // SolidCraft lifts the selected profile fill toward the camera. Lift the
+    // preview bands clear of that fill while keeping each band shallow.
+    let lift = ((max_x - min_x).min(max_y - min_y) * 0.012).clamp(0.01, 5.0);
+
+    // Stock SolidCraft draws body changes in plugin previews. Keep the thin bands
+    // in the host's scratch design and use the same paths as the committed sketch.
+    let mut inset_curves = Vec::new();
+    for outline in outlines {
+        draw_preview_path(sketch, outline, true, &mut inset_curves)?;
+    }
+    extrude_preview_curves(sketch, &inset_curves, thickness, lift)?;
+
+    let mut cell_curves = Vec::new();
+    for cell in &pattern.complete_cells {
+        let points = cell.vertices.map(|vertex| vertex.position(anchor, size, pitch));
+        draw_preview_path(sketch, &points, true, &mut cell_curves)?;
+    }
+    for path in &pattern.clipped_paths {
+        draw_preview_path(sketch, path, false, &mut cell_curves)?;
+    }
+    extrude_preview_curves(sketch, &cell_curves, thickness, lift)?;
+
+    Ok(json!({
+        "status": "preview",
+        "cells": pattern.complete_cells.len(),
+        "clipped_edges": cell_curves.len() - 6 * pattern.complete_cells.len(),
+        "inset_outlines": outlines.len(),
+    }).to_string())
+}
+
+fn draw_preview_path(
+    sketch: u64,
+    path: &[Point],
+    closed: bool,
+    curves: &mut Vec<String>,
+) -> Result<(), PluginError> {
+    check_cancelled()?;
+    let points: Vec<_> = path.iter().map(|point| [point.x, point.y]).collect();
+    let drawn = run(
+        "sketch.line",
+        json!({"sketch": sketch, "points": points, "closed": closed, "infer": false, "connect": false}),
+    )?;
+    let ids = serde_json::from_value::<Vec<String>>(drawn["created"]["curves"].clone())
+        .map_err(|error| PluginError::Trap(format!("Invalid preview curve IDs from sketch.line: {error}")))?;
+    curves.extend(ids);
+    Ok(())
+}
+
+fn extrude_preview_curves(
+    sketch: u64,
+    curves: &[String],
+    thickness: f64,
+    lift: f64,
+) -> Result<(), PluginError> {
+    for batch in curves.chunks(MAX_THIN_EXTRUDE_CURVES) {
+        check_cancelled()?;
+        run(
+            "solid.extrude",
+            json!({
+                "sketch": sketch, "curves": batch, "thin": true, "thickness": thickness,
+                "start_offset": lift, "distance": thickness.min(0.05),
+                "operation": "new", "name": "Honeycomb preview",
+            }),
+        )?;
+    }
+    Ok(())
 }
 
 fn fixed_point(point: Point) -> [String; 2] {

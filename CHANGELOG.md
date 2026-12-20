@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Show live hexagon outlines before Run in the standard SolidCraft app. Preview bands use the same paths as the editable sketch output and are discarded with the scratch design.
+
 ## 0.2.0
 
 - Add **Perforate Plate**, a separate workflow that creates a native SolidCraft Cell Grid cut on selected target bodies and same-sketch profiles.

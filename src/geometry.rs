@@ -18,6 +18,15 @@ pub struct ExpressionPoint {
     pub y_size: f64,
 }
 
+impl ExpressionPoint {
+    pub fn position(self, origin: Point, size: f64, pitch: f64) -> Point {
+        Point {
+            x: origin.x + self.x_pitch * pitch + self.x_size * size,
+            y: origin.y + self.y_pitch * pitch + self.y_size * size,
+        }
+    }
+}
+
 #[derive(Debug)]
 pub struct BoundaryCell {
     pub vertices: [ExpressionPoint; 6],
@@ -236,10 +245,7 @@ pub fn pattern_in_boundary(
                 y_pitch: py,
                 y_size: vertex.y,
             });
-            let actual: [Point; 6] = std::array::from_fn(|k| Point {
-                x: center.x + vertices[k].x_size * size,
-                y: center.y + vertices[k].y_size * size,
-            });
+            let actual = vertices.map(|vertex| vertex.position(origin, size, pitch));
             let wholly_inside = actual.iter().all(|point| region.contains(*point))
                 && (0..6).all(|k| {
                     let a = actual[k];

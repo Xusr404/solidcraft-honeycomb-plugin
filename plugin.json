@@ -1,7 +1,7 @@
 {
   "id": "solidcraft-honeycomb",
   "name": "Honeycomb & Hexagon Generator",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "min_host_version": "0.51.2",
   "description": "Generate native honeycomb sketches or perforate selected plates with a native Cell Grid feature.",
   "capabilities": ["commands@0.1"],
@@ -352,7 +352,7 @@
         ]
       }
     ],
-    "commands": ["selection.get", "sketch.inspect", "sketch.create", "model.faces", "model.edges", "parameters.list", "parameters.add", "sketch.line", "solid.cell_grid"],
+    "commands": ["plugin.preview", "selection.get", "sketch.inspect", "sketch.create", "model.faces", "model.edges", "parameters.list", "parameters.add", "sketch.line", "sketch.loose_ends.tie", "solid.cell_grid", "solid.extrude"],
     "limits": {
       "fuel": 200000000,
       "memory_mib": 64,

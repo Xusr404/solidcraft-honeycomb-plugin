@@ -20,6 +20,8 @@ SolidCraft 0.45.0 documents automatic preview for `effect: "edit"` plugin entrie
 
 The `solidcraft-cli plugin test` checks the packaged WebAssembly guest through SolidCraft's plugin runner; it is not a desktop dialog test. The desktop app disconnected during this verification run. Therefore the actual on-screen preview, changing an input, cancelling, preview-vs-Run viewport geometry, and desktop undo/redo were not manually exercised here. The scratch-preview description above is the 0.45.0 host contract; do not interpret it as a visual UI test result.
 
+Honeycomb 0.2.1 was tested in the unmodified SolidCraft 0.67.1 desktop app. A selected 60 × 40 mm sketch profile showed complete and clipped yellow outlines before Run, and increasing cell size from 10 mm to 14 mm redrew them. Cancel left four boundary curves and no parameters. Run produced editable sketch curves and two parameters with no preview bodies, and one Undo restored the rectangle. Preview geometry follows the sketch plane with a small lift to clear the profile highlight. Face previews were checked through the CLI on horizontal, vertical, tilted, and transformed faces, including an inset case.
+
 The Model ribbon slot, `x-solidcraft-selection`, `oneOf` display titles, and packaged theme-aware SVG icons are checked by `solidcraft-cli plugin check`. A host check confirms the declarations are accepted; visual rendering of the two icons and dropdown labels still needs desktop confirmation.
 
 ## Verification performed
@@ -41,7 +43,7 @@ The Model ribbon slot, `x-solidcraft-selection`, `oneOf` display titles, and pac
 
 In the historical packaged check, the 80 × 60 mm field requested 5,323 cells and the then-tested host reported its 250-cell maximum with a suggestion to increase cell size or reduce the field. The plugin test expects the host's `command_failed` response and no parameter rewrite. This records that test's host response, not a hardcoded current limit. These are packaged-plugin and saved-design checks, not direct UI preview checks.
 
-The legacy Honeycomb entry retains its existing sketch limitations: boundaries are closed straight-line loops; selected outlines must be in the active sketch; the inset is approximated at rounded concave corners; clipped segments and inset outlines are fixed at creation; and its cell placement is not an associative native pattern.
+The Honeycomb entry accepts closed straight-line loops. Selected sketch outlines must be in the active sketch. The inset is approximated at rounded concave corners. The generator constrains trimmed endpoints to the boundary they touch, and computes clipped geometry and the inset outline at generation time. Changing cell size or gap does not regenerate the clipped geometry.
 
 ## Honeycomb face placement
 
